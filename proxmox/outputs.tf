@@ -4,3 +4,7 @@
 #   output "example" {
 #     value = { vm_id = module.example.vm_id, ipv4 = module.example.ipv4 }
 #   }
+
+output "zigbee2mqtt" {
+  value = { vm_id = module.zigbee2mqtt.vm_id, ipv4 = module.zigbee2mqtt.ipv4 }
+}
