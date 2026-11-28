@@ -218,9 +218,11 @@ resources:
     cpu: 1000m
     memory: 256Mi
 
-# Middlewares, TLS options and the catch-all route. Each carries the class
-# annotation. For the IngressRoute it is load-bearing: the kubernetesCRD
-# provider's ingressClass filter skips IngressRoutes of another class. In
+# Middlewares, TLS options and the catch-all route. The IngressRoute names
+# its class in spec.ingressClassName, which is load-bearing: the kubernetesCRD
+# provider's ingressClass filter skips IngressRoutes of another class. The
+# Middlewares and TLSOptions have no such field and carry the
+# kubernetes.io/ingress.class annotation instead. In
 # v3.7.20 that filter is only applied to IngressRoute/IngressRouteTCP/
 # IngressRouteUDP, not to Middlewares or TLSOptions (pkg/provider/kubernetes/
 # crd: buildTLSOptions and the Middleware loop never check it), so
@@ -319,9 +321,12 @@ extraObjects:
     metadata:
       name: catch-all
       namespace: traefik-public
-      annotations:
-        kubernetes.io/ingress.class: traefik-public
     spec:
+      # Load-bearing: keeps this route off traefik-private, whose
+      # kubernetesCRD provider skips IngressRoutes of another class. The
+      # spec field replaces the deprecated kubernetes.io/ingress.class
+      # annotation on IngressRoutes (same filter, no startup warning).
+      ingressClassName: traefik-public
       # HTTPS only: on web the redirect router already matches every
       # request that has a Host header.
       entryPoints:
