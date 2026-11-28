@@ -1,0 +1,33 @@
+# Podman systemd unit (quadlet) for zigbee2mqtt. install.sh copies it to
+# /etc/containers/systemd/ in the guest, where systemd turns it into
+# zigbee2mqtt.service.
+
+[Unit]
+Description=zigbee2mqtt
+Wants=network-online.target
+After=network-online.target
+# Never start on an empty data directory: zigbee2mqtt would treat the
+# coordinator as a new install. The data is restored or copied in first.
+ConditionPathExists=/var/lib/zigbee2mqtt/configuration.yaml
+
+[Container]
+ContainerName=zigbee2mqtt
+# Pinned. To upgrade, change the tag and run install.sh again.
+Image=docker.io/koenkk/zigbee2mqtt:2.10.0
+# Host networking: the frontend listens on the guest's own port 8080, and the
+# coordinator and MQTT broker are reached over the LAN (no USB adapter).
+Network=host
+# configuration.yaml, the device database and the coordinator backup. Holds
+# the network key, so it lives only in the guest and its Proxmox backups.
+Volume=/var/lib/zigbee2mqtt:/app/data
+Environment=TZ=Europe/London
+
+[Service]
+Restart=always
+# The first start pulls the image, which can outlast the default 90 seconds.
+TimeoutStartSec=900
+
+[Install]
+# Quadlet units are generated, so this line (not `systemctl enable`) is what
+# starts the service at boot.
+WantedBy=multi-user.target

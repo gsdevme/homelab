@@ -5,9 +5,9 @@ cluster. Nothing here is deployed by Flux and nothing here depends on the
 cluster being up. It is applied by hand, from a laptop.
 
 It manages LXC containers and virtual machines. Each pipeline was proven end
-to end with two throwaway guests that have since been removed (containers, then
-VMs 9101 and 9102); `containers.tf` and `vms.tf` declare none until something
-real is needed.
+to end with throwaway guests that have since been removed. `containers.tf`
+declares the zigbee2mqtt container; `vms.tf` declares nothing until a VM is
+needed.
 
 | Path | What it holds |
 |---|---|
@@ -18,6 +18,7 @@ real is needed.
 | `variables.tf` | Facts about the host: node name, datastores, bridge, and the image release VMs boot from. |
 | `modules/lxc/` | One unprivileged container with an SSH key for root. |
 | `modules/vm/` | One virtual machine from an image, with an SSH key for root. |
+| `guests/` | What runs inside a guest, installed by hand over SSH: one folder per guest. |
 | `.env.op` | 1Password references for the endpoint, API token and SSH public key. |
 | `backend.hcl.example` | Where the state file goes; copy to `backend.hcl`. |
 
@@ -198,6 +199,29 @@ either affects containers created afterwards and leaves existing ones alone.
 
 Delete its `module` block (and output) and apply. The container is destroyed
 and its disk purged; the template on the node is kept.
+
+## zigbee2mqtt
+
+Container 162 runs zigbee2mqtt in Podman. Tofu builds the empty Debian
+container; `guests/zigbee2mqtt/install.sh` puts Podman and the systemd unit
+`zigbee2mqtt.container` in it, from the laptop:
+
+```bash
+guests/zigbee2mqtt/install.sh <guest address>
+```
+
+The image tag is pinned in `zigbee2mqtt.container`. To upgrade, change the tag
+and run `install.sh` again.
+
+The data (`configuration.yaml`, the device database, the coordinator backup)
+is in `/var/lib/zigbee2mqtt` in the guest and nowhere in this repo: it holds
+the Zigbee network key. The node's nightly backup of every guest is its only
+copy, so a lost container is restored from that backup, not rebuilt from here.
+On a container built fresh by tofu the unit will not start until that
+directory holds a `configuration.yaml`.
+
+The coordinator is a network adapter and the MQTT broker is another guest;
+both addresses are in `configuration.yaml`. Logs: `journalctl -u zigbee2mqtt`.
 
 ## Virtual machines
 
