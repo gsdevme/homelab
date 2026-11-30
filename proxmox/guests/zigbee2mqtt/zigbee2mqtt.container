@@ -13,7 +13,7 @@ ConditionPathExists=/var/lib/zigbee2mqtt/configuration.yaml
 [Container]
 ContainerName=zigbee2mqtt
 # Pinned. To upgrade, change the tag and run install.sh again.
-Image=docker.io/koenkk/zigbee2mqtt:2.10.0
+Image=docker.io/koenkk/zigbee2mqtt:2.14.3
 # Host networking: the frontend listens on the guest's own port 8080, and the
 # coordinator and MQTT broker are reached over the LAN (no USB adapter).
 Network=host
