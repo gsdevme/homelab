@@ -1,0 +1,33 @@
+# Podman systemd unit (quadlet) for Vacuula. install.sh copies it to
+# /etc/containers/systemd/ in the guest, where systemd turns it into
+# vacuula.service.
+
+[Unit]
+Description=Vacuula
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=vacuula
+# Pinned. Upstream tags images without the release's leading "v". To upgrade,
+# change the tag and run install.sh again.
+Image=ghcr.io/vacuula/vacuula:1.1.1
+# Host networking, as upstream's compose file uses: the robots connect to the
+# guest's own address, and the mDNS announcements have to go out on the LAN.
+# Upstream's default ports: 8050 web app, API and installer; 335 Gen3 robots;
+# 3443 Gen4 robots. The image runs as root, so binding 335 needs nothing extra.
+Network=host
+# The server's database. Empty on a first start, which is a valid install.
+Volume=/var/lib/vacuula:/server/data
+# The container cannot see the guest's timezone, and schedules run by it.
+Environment=TZ=Europe/London
+
+[Service]
+Restart=always
+# The first start pulls the image, which can outlast the default 90 seconds.
+TimeoutStartSec=900
+
+[Install]
+# Quadlet units are generated, so this line (not `systemctl enable`) is what
+# starts the service at boot.
+WantedBy=multi-user.target
