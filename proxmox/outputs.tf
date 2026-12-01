@@ -8,3 +8,7 @@
 output "zigbee2mqtt" {
   value = { vm_id = module.zigbee2mqtt.vm_id, ipv4 = module.zigbee2mqtt.ipv4 }
 }
+
+output "vacuula" {
+  value = { vm_id = module.vacuula.vm_id, ipv4 = module.vacuula.ipv4 }
+}

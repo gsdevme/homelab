@@ -6,8 +6,8 @@ cluster being up. It is applied by hand, from a laptop.
 
 It manages LXC containers and virtual machines. Each pipeline was proven end
 to end with throwaway guests that have since been removed. `containers.tf`
-declares the zigbee2mqtt container; `vms.tf` declares nothing until a VM is
-needed.
+declares the zigbee2mqtt and vacuula containers; `vms.tf` declares nothing
+until a VM is needed.
 
 | Path | What it holds |
 |---|---|
@@ -175,7 +175,7 @@ ssh root@<address>
 
 Add a `module` block to `containers.tf`. Only the first six arguments are
 required; `modules/lxc/variables.tf` lists the rest (cores, memory, disk size,
-static address, VLAN).
+static address, VLAN, DNS servers).
 
 ```hcl
 module "example" {
@@ -222,6 +222,49 @@ directory holds a `configuration.yaml`.
 
 The coordinator is a network adapter and the MQTT broker is another guest;
 both addresses are in `configuration.yaml`. Logs: `journalctl -u zigbee2mqtt`.
+
+## vacuula
+
+Container 163 runs [Vacuula](https://github.com/vacuula/vacuula), the local
+server Neato robot vacuums connect to, in Podman. Tofu builds the empty Debian
+container; `guests/vacuula/install.sh` puts Podman and the systemd unit
+`vacuula.container` in it, from the laptop:
+
+```bash
+guests/vacuula/install.sh <guest address>
+```
+
+It ends by checking that the server answers on `/api/server`.
+
+The image tag is pinned in `vacuula.container` (upstream's image tags have no
+leading `v`). To upgrade, change the tag and run `install.sh` again.
+
+| Port | Used by |
+|---|---|
+| 8050 | The web app, the API and upstream's installer. |
+| 335 | Gen3 robots (D3 to D7). |
+| 3443 | Gen4 robots (D8 to D10). |
+
+The data is in `/var/lib/vacuula` in the guest; an empty directory is a valid
+first start, and the node's nightly backup is its only copy. Logs:
+`journalctl -u vacuula`.
+
+The robots are pointed at the server with upstream's installer (see
+[its README](https://github.com/vacuula/vacuula#readme)), not by anything in
+this repo. The installer gives each robot the server's address, which is why
+the module sets a static one: it must not change.
+
+The container is tagged onto VLAN 40, the network the robots join over Wi-Fi,
+so they reach the server and its mDNS announcements with no firewall rule.
+What that needs:
+
+- a VLAN-aware bridge on the node, and VLAN 40 tagged on the node's switch
+  port;
+- from the laptop's network, SSH to the guest for `install.sh` and port 8050
+  for the web app;
+- outbound access from VLAN 40 to `ghcr.io`, to pull the image;
+- its own DNS server: a container inherits the node's resolver, which VLAN 40
+  cannot reach, so the module sets `dns_servers` to the VLAN's gateway.
 
 ## Virtual machines
 

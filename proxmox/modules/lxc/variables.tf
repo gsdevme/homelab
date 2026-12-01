@@ -81,6 +81,12 @@ variable "ipv4_gateway" {
   default     = null
 }
 
+variable "dns_servers" {
+  description = "DNS servers for the container. Empty inherits the node's, which a container on another VLAN may not be able to reach."
+  type        = list(string)
+  default     = []
+}
+
 variable "nesting" {
   description = "Allow nesting. systemd in current Debian templates needs it in an unprivileged container."
   type        = bool
